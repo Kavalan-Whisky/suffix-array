@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>後綴陣列與 Trie 子字串搜尋實驗室</title>
+<style>
+:root{--bg:#0f1420;--panel:#1a2233;--panel2:#222e45;--ink:#e8edf6;--muted:#9fb0c9;--acc:#ffb454;--acc2:#4cc9f0;--good:#51cf66;--bad:#ff6b6b;--line:#33415e;--hl:#ffe08a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:linear-gradient(160deg,#0f1420,#16203a 60%,#1b2a4a);color:var(--ink);min-height:100vh}
+header{padding:28px 16px 8px;text-align:center}h1{margin:0;font-size:clamp(1.5rem,4.5vw,2.4rem);letter-spacing:.02em}h1 .a{color:var(--acc)}h1 .b{color:var(--acc2)}
+.sub{color:var(--muted);max-width:760px;margin:10px auto 0;line-height:1.6;font-size:.95rem}
+main{max-width:1080px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.card h2{margin:0 0 10px;font-size:1.08rem;color:var(--acc)}.card h3{margin:14px 0 8px;font-size:.98rem;color:var(--acc2)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tab{flex:1;min-width:140px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:1rem;cursor:pointer;font-weight:700}
+.tab.on{background:var(--acc);color:#231600;border-color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{margin:2px 0}
+input[type=text],textarea,select{background:#0d1320;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:1rem;font-family:inherit}
+textarea{width:100%;min-height:64px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace}
+input.grow{flex:1;min-width:160px}
+button{background:var(--acc);color:#231600;border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;font-size:.95rem}
+button.alt{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}button.blue{background:var(--acc2);color:#06222e}
+button:disabled{opacity:.45;cursor:not-allowed}button:hover:not(:disabled){filter:brightness(1.08)}
+.preset{background:var(--panel2);color:var(--acc2);border:1px dashed var(--line);padding:7px 12px;font-size:.86rem}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.stat{background:#0d1320;border:1px solid var(--line);border-radius:10px;padding:8px 14px;text-align:center;min-width:96px}
+.stat b{display:block;font-size:1.25rem;color:var(--acc)}.stat span{font-size:.76rem;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--acc2);font-family:inherit;white-space:nowrap}
+tr.hit td{background:rgba(81,207,102,.14)}tr.mid td{background:rgba(255,180,84,.22)}tr.inrange td{background:rgba(76,201,240,.10)}
+.tblwrap{overflow:auto;max-height:460px;border:1px solid var(--line);border-radius:10px}
+mark{background:var(--hl);color:#231600;border-radius:3px;padding:0 1px}
+.textview{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.05rem;line-height:1.9;word-break:break-all;background:#0d1320;border:1px solid var(--line);border-radius:10px;padding:12px}
+.pos{color:var(--muted);font-size:.7rem;vertical-align:super}
+.note{color:var(--muted);line-height:1.7;font-size:.92rem}.note code{background:#0d1320;padding:1px 6px;border-radius:5px;color:var(--hl)}
+.msg{min-height:1.4em;font-weight:600}.msg.good{color:var(--good)}.msg.bad{color:var(--bad)}
+ol.steps{line-height:1.9;color:var(--muted);font-size:.92rem;padding-left:22px}ol.steps b{color:var(--ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.88rem;cursor:pointer}
+.chip:hover{border-color:var(--acc2)}.chip.end{border-color:var(--good);color:var(--good)}
+svg{max-width:100%;height:auto;display:block;margin:0 auto}
+footer{max-width:1080px;margin:0 auto;padding:8px 16px 36px;color:var(--muted);font-size:.84rem;line-height:1.7}
+.hidden{display:none}
+@media(max-width:640px){.stat{min-width:76px;padding:6px 8px}th,td{padding:5px}}
+</style>
+</head>
+<body>
+<header>
+<h1><span class="a">後綴陣列</span> × <span class="b">Trie</span> 子字串搜尋實驗室</h1>
+<p class="sub">把文字的所有後綴排序一次，之後任何子字串查詢都變成二分搜尋；Trie 則把詞彙共用的前綴摺疊成一棵樹，讓前綴搜尋與自動完成快如閃電。兩個真實演算法，動手玩玩看。</p>
+</header>
+<main>
+<div class="tabs" role="tablist">
+<button class="tab on" id="tabSA">🧬 後綴陣列 + LCP</button>
+<button class="tab" id="tabTrie">🌲 Trie 前綴樹</button>
+</div>
+
+<section id="paneSA">
+<div class="card">
+<h2>1️⃣ 輸入文字，建立後綴陣列</h2>
+<textarea id="textIn" maxlength="600" aria-label="輸入文字">banana</textarea>
+<div class="row" style="margin-top:8px">
+<button id="buildBtn">建立後綴陣列</button>
+<span class="note">範例：</span>
+<button class="preset" data-preset="banana">banana</button>
+<button class="preset" data-preset="mississippi">mississippi</button>
+<button class="preset" data-preset="dna">DNA 序列</button>
+<button class="preset" data-preset="zh">中文短文</button>
+<button class="preset" data-preset="rep">重複字串 aaaa…b</button>
+</div>
+<div class="stats">
+<div class="stat"><b id="stN">–</b><span>文字長度 n</span></div>
+<div class="stat"><b id="stRounds">–</b><span>倍增輪數</span></div>
+<div class="stat"><b id="stMaxLcp">–</b><span>最大 LCP</span></div>
+<div class="stat"><b id="stRep">–</b><span>最長重複子字串</span></div>
+</div>
+<p class="note" id="buildNote"></p>
+</div>
+
+<div class="card">
+<h2>2️⃣ 排序後的後綴表（SA 與 LCP）</h2>
+<p class="note">SA[i] 是字典序第 i 小的後綴在原文中的起始位置；LCP[i] 是它與前一個後綴的最長共同前綴長度（Kasai 演算法 O(n) 求得）。</p>
+<div class="tblwrap"><table><thead><tr><th>排名 i</th><th>SA[i]</th><th>LCP[i]</th><th>後綴</th></tr></thead><tbody id="saBody"></tbody></table></div>
+</div>
+
+<div class="card">
+<h2>3️⃣ 二分搜尋子字串</h2>
+<div class="row">
+<input type="text" id="patIn" class="grow" placeholder="輸入要搜尋的子字串，例如 ana" value="ana">
+<button id="searchBtn" class="blue">搜尋</button>
+<button id="stepPrev" class="alt" disabled>◀ 上一步</button>
+<button id="stepNext" class="alt" disabled>下一步 ▶</button>
+<button id="stepAll" class="alt" disabled>顯示全部</button>
+</div>
+<p class="msg" id="searchMsg"></p>
+<div class="textview" id="textView" aria-label="原文標示"></div>
+<h3>二分搜尋步驟（先找下界，再找上界）</h3>
+<ol class="steps" id="stepList"></ol>
+<p class="note">原理：所有以查詢字串為前綴的後綴，在排序表中必然連成一個連續區間。用兩次二分搜尋找出區間的左右邊界，區間內的每個 SA 值就是一次出現位置。查詢複雜度 O(m·log n)，其中 m 為查詢長度——與文字多長幾乎無關。</p>
+</div>
+
+<div class="card">
+<h2>📚 複雜度與建構方式</h2>
+<p class="note">本頁使用<b>前綴倍增（prefix-doubling）</b>建構：先依第 1 個字元排序，再依前 2、4、8… 個字元的排名對排序，每輪用計數排序（radix sort）做到 O(n)，共 O(log n) 輪，總複雜度 <code>O(n log n)</code>。更進階的 SA-IS 演算法可達 O(n)。LCP 陣列以 <b>Kasai 演算法</b>在 O(n) 內求得。空間複雜度 O(n)，遠比後綴樹省記憶體，因此廣泛用於基因體比對（BWA）、全文索引與資料壓縮（bzip2）。</p>
+<ol class="steps" id="roundList"></ol>
+</div>
+</section>
+
+<section id="paneTrie" class="hidden">
+<div class="card">
+<h2>1️⃣ 插入詞彙</h2>
+<div class="row">
+<input type="text" id="wordIn" class="grow" placeholder="輸入一個詞，按 Enter 或按鈕插入">
+<button id="insertBtn">插入</button>
+<button id="clearTrieBtn" class="alt">清空</button>
+</div>
+<div class="row" style="margin-top:8px"><span class="note">範例詞庫：</span>
+<button class="preset" data-words="en">英文水果</button>
+<button class="preset" data-words="prog">程式術語</button>
+<button class="preset" data-words="zh">中文詞彙</button>
+</div>
+<div class="stats">
+<div class="stat"><b id="stWords">0</b><span>詞彙數</span></div>
+<div class="stat"><b id="stNodes">1</b><span>節點數</span></div>
+<div class="stat"><b id="stChars">0</b><span>總字元數</span></div>
+<div class="stat"><b id="stSave">0%</b><span>前綴共用省下</span></div>
+</div>
+<p class="msg" id="trieMsg"></p>
+<div class="chips" id="wordChips"></div>
+</div>
+
+<div class="card">
+<h2>2️⃣ 前綴搜尋與自動完成</h2>
+<div class="row">
+<input type="text" id="prefixIn" class="grow" placeholder="輸入前綴，例如 ap">
+<button id="prefixBtn" class="blue">搜尋前綴</button>
+</div>
+<p class="msg" id="prefixMsg"></p>
+<div class="chips" id="suggestChips"></div>
+<p class="note">Trie 查詢只沿著前綴逐字往下走，複雜度 O(m)（m 為前綴長度），與詞庫大小無關；走到節點後做一次 DFS 就能列出所有自動完成建議。綠色外框的詞彙晶片可點按刪除。</p>
+</div>
+
+<div class="card">
+<h2>🌲 Trie 結構圖</h2>
+<div id="trieSvg" style="overflow:auto"></div>
+<p class="note">綠色節點代表某個詞的結尾；邊上的字元是從父節點到子節點的字母。詞彙越多、共用前綴越長，樹就越「瘦」。</p>
+</div>
+</section>
+</main>
+<footer>
+<p><b>免責聲明：</b>本網站為教育與學習用途的互動示範，所有運算皆在您的瀏覽器本機執行，不蒐集、不上傳任何資料。演算法結果僅供教學理解，不保證適用於正式生產環境；重要用途請使用經完整測試的函式庫。</p>
+</footer>
+<script>
+"use strict";
+/* ============ 後綴陣列：前綴倍增 + 計數排序 ============ */
+function countingSort(sa, rank, k, maxRank){
+  var n=sa.length, i, key;
+  function keyOf(idx){ return idx+k<n ? rank[idx+k]+1 : 0; } /* 0 = 超出字串（最小） */
+  var cnt=new Array(maxRank+2).fill(0);
+  for(i=0;i<n;i++) cnt[keyOf(sa[i])]++;
+  var sum=0; for(i=0;i<cnt.length;i++){ var t=cnt[i]; cnt[i]=sum; sum+=t; }
+  var out=new Array(n);
+  for(i=0;i<n;i++){ var idx=sa[i]; key=keyOf(idx); out[cnt[key]++]=idx; }
+  return out;
+}
+function buildSuffixArray(text){
+  var n=text.length;
+  if(n===0) return {sa:[],lcp:[],rank:[],rounds:[]};
+  var sa=[], rank=[], tmp=new Array(n), i;
+  for(i=0;i<n;i++){ sa.push(i); rank.push(text.charCodeAt(i)); }
+  var rounds=[];
+  for(var k=1;;k<<=1){
+    var maxRank=Math.max.apply(null,rank);
+    sa=countingSort(sa,rank,k,maxRank);   /* 先排第二鍵 */
+    sa=countingSort(sa,rank,0,maxRank);   /* 再排第一鍵（穩定） */
+    tmp[sa[0]]=0; var r=0;
+    for(i=1;i<n;i++){
+      var a=sa[i-1], b=sa[i];
+      if(rank[a]!==rank[b] || ((a+k<n?rank[a+k]:-1)!==(b+k<n?rank[b+k]:-1))) r++;
+      tmp[b]=r;
+    }
+    rank=tmp.slice();
+    rounds.push({k:k,classes:r+1});
+    if(r===n-1) break;
+    if(k>=n) break;
+  }
+  /* Kasai LCP */
+  var rankPos=new Array(n);
+  for(i=0;i<n;i++) rankPos[sa[i]]=i;
+  var lcp=new Array(n).fill(0), h=0;
+  for(i=0;i<n;i++){
+    var rp=rankPos[i];
+    if(rp===0){ lcp[rp]=0; }
+    else{
+      var j=sa[rp-1];
+      while(i+h<n && j+h<n && text[i+h]===text[j+h]) h++;
+      lcp[rp]=h;
+    }
+    if(h>0) h--;
+  }
+  return {sa:sa,lcp:lcp,rank:rankPos,rounds:rounds};
+}
+/* 比較後綴 text[pos..] 與 pattern：-1 後綴較小 / 0 以 pattern 為前綴 / 1 後綴較大 */
+function compareSuffixPattern(text,pos,pattern){
+  var m=pattern.length;
+  for(var i=0;i<m;i++){
+    if(pos+i>=text.length) return -1;
+    var a=text.charCodeAt(pos+i), b=pattern.charCodeAt(i);
+    if(a!==b) return a<b?-1:1;
+  }
+  return 0;
+}
+function searchSubstring(text,sa,pattern){
+  var steps=[], n=sa.length;
+  if(!pattern || n===0) return {occurrences:[],steps:steps,lo:0,hi:0};
+  /* 下界：第一個 >= pattern 的後綴 */
+  var lo=0, hi=n;
+  while(lo<hi){
+    var mid=(lo+hi)>>1, cmp=compareSuffixPattern(text,sa[mid],pattern);
+    steps.push({phase:"lower",lo:lo,hi:hi,mid:mid,cmp:cmp});
+    if(cmp<0) lo=mid+1; else hi=mid;
+  }
+  var left=lo;
+  /* 上界：第一個 > pattern 的後綴 */
+  lo=left; hi=n;
+  while(lo<hi){
+    var mid2=(lo+hi)>>1, cmp2=compareSuffixPattern(text,sa[mid2],pattern);
+    steps.push({phase:"upper",lo:lo,hi:hi,mid:mid2,cmp:cmp2});
+    if(cmp2<=0) lo=mid2+1; else hi=mid2;
+  }
+  var right=lo, occ=[];
+  for(var i=left;i<right;i++) occ.push(sa[i]);
+  occ.sort(function(a,b){return a-b;});
+  return {occurrences:occ,steps:steps,lo:left,hi:right};
+}
+function longestRepeated(text,lcp,sa){
+  var best=0,bi=-1;
+  for(var i=0;i<lcp.length;i++) if(lcp[i]>best){best=lcp[i];bi=i;}
+  if(bi<0||best===0) return {text:"",length:0};
+  return {text:text.substr(sa[bi],best),length:best};
+}
+
+/* ============ Trie ============ */
+function createTrie(){
+  function node(){ return {children:{},end:false}; }
+  var root=node(), words=new Set(), nodes=1;
+  function insert(w){
+    if(!w||words.has(w)) return false;
+    var cur=root;
+    for(var i=0;i<w.length;i++){
+      var c=w[i];
+      if(!cur.children[c]){ cur.children[c]=node(); nodes++; }
+      cur=cur.children[c];
+    }
+    cur.end=true; words.add(w); return true;
+  }
+  function walk(prefix){
+    var cur=root;
+    for(var i=0;i<prefix.length;i++){
+      cur=cur.children[prefix[i]];
+      if(!cur) return null;
+    }
+    return cur;
+  }
+  function has(w){ var n=walk(w); return !!(n&&n.end); }
+  function hasPrefix(p){ return !!walk(p); }
+  function autocomplete(prefix,limit){
+    var start=walk(prefix); if(!start) return [];
+    var out=[];
+    (function dfs(nd,acc){
+      if(limit&&out.length>=limit) return;
+      if(nd.end) out.push(acc);
+      var keys=Object.keys(nd.children).sort();
+      for(var i=0;i<keys.length;i++){ dfs(nd.children[keys[i]],acc+keys[i]); if(limit&&out.length>=limit) return; }
+    })(start,prefix);
+    return out;
+  }
+  function remove(w){
+    if(!words.has(w)) return false;
+    (function rec(nd,i){
+      if(i===w.length){ nd.end=false; return Object.keys(nd.children).length===0; }
+      var c=w[i];
+      if(rec(nd.children[c],i+1)){ delete nd.children[c]; nodes--; return !nd.end&&Object.keys(nd.children).length===0; }
+      return false;
+    })(root,0);
+    words.delete(w); return true;
+  }
+  function stats(){
+    var chars=0; words.forEach(function(w){chars+=w.length;});
+    return {words:words.size,nodes:nodes,chars:chars,saved:chars?Math.max(0,1-(nodes-1)/chars):0};
+  }
+  return {root:root,insert:insert,has:has,hasPrefix:hasPrefix,autocomplete:autocomplete,remove:remove,stats:stats,
+    words:function(){return Array.from(words).sort();},
+    clear:function(){root=node();words=new Set();nodes=1;this.root=root;}};
+}
+
+/* ============ UI ============ */
+var $=function(id){return document.getElementById(id);};
+var PRESETS={banana:"banana",mississippi:"mississippi",
+  dna:"ACGTACGTAGGCTAACGTACGATCGATCGTACGACGTAGCTAGCTACGTACG",
+  zh:"資料結構與演算法是計算機科學的基石，好的資料結構讓演算法事半功倍。",
+  rep:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"};
+var WORDSETS={
+  en:["apple","app","application","apply","apricot","banana","band","bandana","can","candy","cane","grape","grapefruit","mango","mangosteen","peach","pear","pineapple"],
+  prog:["array","binary","binary-search","cache","compiler","database","function","hash","hash-table","heap","index","linked-list","queue","recursion","sort","stack","string","suffix","suffix-array","tree","trie"],
+  zh:["蘋果","蘋果派","蘋果樹","香蕉","香蕉船","葡萄","葡萄柚","西瓜","西瓜汁","芒果","芒果冰","鳳梨","鳳梨酥","草莓","草莓蛋糕"]};
+var curText="", curSA=null, curSearch=null, stepShown=0;
+var trie=createTrie();
+
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+function build(){
+  curText=$("textIn").value;
+  curSA=buildSuffixArray(curText);
+  curSearch=null; stepShown=0;
+  renderTable(-1,-1,-1); renderText([]); renderRounds();
+  $("stepList").innerHTML=""; $("searchMsg").textContent="";
+  $("stepPrev").disabled=$("stepNext").disabled=$("stepAll").disabled=true;
+  var rep=longestRepeated(curText,curSA.lcp,curSA.sa);
+  $("stN").textContent=curText.length;
+  $("stRounds").textContent=curSA.rounds.length;
+  $("stMaxLcp").textContent=curSA.lcp.length?Math.max.apply(null,curSA.lcp):0;
+  $("stRep").textContent=rep.length?rep.text+"（"+rep.length+"）":"—";
+  $("buildNote").innerHTML=curText.length?
+    "已建立：共 <b>"+curText.length+"</b> 個後綴，倍增建構用了 <b>"+curSA.rounds.length+"</b> 輪。最長重複子字串可直接從最大 LCP 讀出"+(rep.length?"：<code>"+esc(rep.text)+"</code>":"（此文字沒有重複子字串）")+"。":
+    "文字是空的，請先輸入一些內容。";
+}
+function renderRounds(){
+  $("roundList").innerHTML=curSA.rounds.map(function(rd,i){
+    return "<li>第 "+(i+1)+" 輪：依前 <b>"+(rd.k*2)+"</b> 個字元的排名對排序 → 分出 <b>"+rd.classes+"</b> 個不同排名"+(rd.classes===curText.length?"（全部區分完畢，停止）":"")+"</li>";
+  }).join("");
+}
+function renderTable(mid,lo,hi){
+  var pat=curSearch?$("patIn").value:"";
+  var html="";
+  for(var i=0;i<curSA.sa.length;i++){
+    var pos=curSA.sa[i], suf=curText.slice(pos,pos+60);
+    var shown=esc(suf)+(pos+60<curText.length?"…":"");
+    if(pat&&suf.indexOf(pat)===0) shown="<mark>"+esc(pat)+"</mark>"+esc(suf.slice(pat.length))+(pos+60<curText.length?"…":"");
+    var cls="";
+    if(curSearch&&i>=curSearch.lo&&i<curSearch.hi) cls="hit";
+    if(lo>=0&&i>=lo&&i<hi) cls="inrange";
+    if(i===mid) cls="mid";
+    html+="<tr class='"+cls+"'><td>"+i+"</td><td>"+pos+"</td><td>"+curSA.lcp[i]+"</td><td>"+shown+"</td></tr>";
+  }
+  $("saBody").innerHTML=html||"<tr><td colspan='4'>（無資料）</td></tr>";
+}
+function renderText(occ,patLen){
+  if(!curText){$("textView").textContent="（無文字）";return;}
+  var marks=new Array(curText.length).fill(false);
+  occ.forEach(function(p){for(var i=0;i<patLen&&p+i<curText.length;i++)marks[p+i]=true;});
+  var html="",inM=false;
+  for(var i=0;i<curText.length;i++){
+    if(marks[i]&&!inM){html+="<mark>";inM=true;}
+    if(!marks[i]&&inM){html+="</mark>";inM=false;}
+    html+=esc(curText[i]);
+  }
+  if(inM)html+="</mark>";
+  $("textView").innerHTML=html;
+}
+function doSearch(){
+  if(!curSA)build();
+  var pat=$("patIn").value;
+  if(!pat){$("searchMsg").textContent="請輸入要搜尋的子字串。";$("searchMsg").className="msg bad";return;}
+  curSearch=searchSubstring(curText,curSA.sa,pat);
+  stepShown=curSearch.steps.length;
+  renderSteps(); renderTable(-1,-1,-1);
+  renderText(curSearch.occurrences,pat.length);
+  var m=$("searchMsg");
+  if(curSearch.occurrences.length){
+    m.textContent="✓ 找到 "+curSearch.occurrences.length+" 次，位置："+curSearch.occurrences.join("、")+"（排序表區間 ["+curSearch.lo+", "+curSearch.hi+")，共 "+curSearch.steps.length+" 次比較）";
+    m.className="msg good";
+  }else{
+    m.textContent="✗ 找不到「"+pat+"」（"+curSearch.steps.length+" 次比較即可確定不存在）";
+    m.className="msg bad";
+  }
+  $("stepPrev").disabled=false;$("stepNext").disabled=true;$("stepAll").disabled=false;
+}
+function renderSteps(){
+  var pat=$("patIn").value;
+  $("stepList").innerHTML=curSearch.steps.slice(0,stepShown).map(function(s,i){
+    var suf=curText.slice(curSA.sa[s.mid],curSA.sa[s.mid]+24);
+    var verdict=s.cmp<0?"後綴較小 → 往右找":(s.cmp>0?"後綴較大 → 往左找":"以「"+esc(pat)+"」開頭 ✓");
+    return "<li>["+(s.phase==="lower"?"下界":"上界")+"] 區間 ["+s.lo+", "+s.hi+")，中點 <b>"+s.mid+"</b>（SA="+curSA.sa[s.mid]+"，後綴「"+esc(suf)+"」）："+verdict+"</li>";
+  }).join("");
+  var cur=stepShown>0?curSearch.steps[stepShown-1]:null;
+  if(cur)renderTable(cur.mid,cur.lo,cur.hi);else renderTable(-1,-1,-1);
+  $("stepPrev").disabled=stepShown<=0;
+  $("stepNext").disabled=stepShown>=curSearch.steps.length;
+}
+$("buildBtn").addEventListener("click",build);
+document.querySelectorAll("[data-preset]").forEach(function(b){
+  b.addEventListener("click",function(){$("textIn").value=PRESETS[b.dataset.preset];build();});
+});
+$("searchBtn").addEventListener("click",doSearch);
+$("patIn").addEventListener("keydown",function(e){if(e.key==="Enter")doSearch();});
+$("stepPrev").addEventListener("click",function(){if(stepShown>0){stepShown--;renderSteps();}});
+$("stepNext").addEventListener("click",function(){if(curSearch&&stepShown<curSearch.steps.length){stepShown++;renderSteps();}});
+$("stepAll").addEventListener("click",function(){if(curSearch){stepShown=curSearch.steps.length;renderSteps();renderTable(-1,-1,-1);}});
+
+/* ---- Trie UI ---- */
+function renderTrie(){
+  var st=trie.stats();
+  $("stWords").textContent=st.words;$("stNodes").textContent=st.nodes;
+  $("stChars").textContent=st.chars;$("stSave").textContent=Math.round(st.saved*100)+"%";
+  $("wordChips").innerHTML=trie.words().map(function(w){
+    return "<span class='chip end' data-del='"+esc(w)+"' title='點按刪除'>"+esc(w)+" ✕</span>";
+  }).join("")||"<span class='note'>（尚無詞彙）</span>";
+  document.querySelectorAll("[data-del]").forEach(function(c){
+    c.addEventListener("click",function(){trie.remove(c.dataset.del);renderTrie();doPrefix();});
+  });
+  renderTrieSvg();
+}
+function renderTrieSvg(){
+  /* 簡單樹狀佈局：葉子依序排 x，父節點取子節點中點 */
+  var leafX=0, pos=new Map(), maxDepth=0;
+  (function layout(nd,depth){
+    maxDepth=Math.max(maxDepth,depth);
+    var keys=Object.keys(nd.children).sort();
+    if(!keys.length){ pos.set(nd,{x:leafX++,y:depth}); return; }
+    keys.forEach(function(k){layout(nd.children[k],depth+1);});
+    var xs=keys.map(function(k){return pos.get(nd.children[k]).x;});
+    pos.set(nd,{x:(Math.min.apply(null,xs)+Math.max.apply(null,xs))/2,y:depth});
+  })(trie.root,0);
+  var dx=44,dy=54,W=Math.max(320,(leafX)*dx+40),H=(maxDepth+1)*dy+30;
+  var edges="",circles="";
+  (function draw(nd,label){
+    var p=pos.get(nd),cx=20+p.x*dx,cy=24+p.y*dy;
+    Object.keys(nd.children).sort().forEach(function(k){
+      var ch=nd.children[k],cp=pos.get(ch),ccx=20+cp.x*dx,ccy=24+cp.y*dy;
+      edges+="<line x1='"+cx+"' y1='"+cy+"' x2='"+ccx+"' y2='"+ccy+"' stroke='#33415e' stroke-width='1.5'/>"
+        +"<text x='"+((cx+ccx)/2+4)+"' y='"+((cy+ccy)/2)+"' fill='#ffb454' font-size='13' font-weight='700'>"+esc(k)+"</text>";
+      draw(ch,k);
+    });
+    circles+="<circle cx='"+cx+"' cy='"+cy+"' r='13' fill='"+(nd.end?"#1e4630":"#222e45")+"' stroke='"+(nd.end?"#51cf66":"#4cc9f0")+"' stroke-width='2'/>"
+      +"<text x='"+cx+"' y='"+(cy+4)+"' text-anchor='middle' fill='#e8edf6' font-size='11'>"+esc(label||"•")+"</text>";
+  })(trie.root,"");
+  $("trieSvg").innerHTML="<svg width='"+W+"' height='"+H+"' viewBox='0 0 "+W+" "+H+"' role='img' aria-label='Trie 結構圖'>"+edges+circles+"</svg>";
+}
+function doPrefix(){
+  var p=$("prefixIn").value;
+  var sug=trie.autocomplete(p,60);
+  var m=$("prefixMsg");
+  if(!p){m.textContent="輸入前綴即可即時看到自動完成建議（目前共 "+trie.stats().words+" 個詞）。";m.className="msg";}
+  else if(sug.length){
+    m.textContent=(trie.has(p)?"✓「"+p+"」本身是一個完整的詞；":"")+"以「"+p+"」開頭的詞共 "+sug.length+" 個：";
+    m.className="msg good";
+  }else{m.textContent="✗ 沒有以「"+p+"」開頭的詞。";m.className="msg bad";}
+  $("suggestChips").innerHTML=sug.map(function(w){return "<span class='chip'><mark>"+esc(p)+"</mark>"+esc(w.slice(p.length))+"</span>";}).join("");
+}
+function insertFromInput(){
+  var w=$("wordIn").value.trim();
+  if(!w)return;
+  var ok=trie.insert(w);
+  $("trieMsg").textContent=ok?"✓ 已插入「"+w+"」":"「"+w+"」已經在詞庫裡了。";
+  $("trieMsg").className="msg "+(ok?"good":"bad");
+  $("wordIn").value="";renderTrie();doPrefix();
+}
+$("insertBtn").addEventListener("click",insertFromInput);
+$("wordIn").addEventListener("keydown",function(e){if(e.key==="Enter")insertFromInput();});
+$("clearTrieBtn").addEventListener("click",function(){trie.clear();renderTrie();doPrefix();});
+$("prefixBtn").addEventListener("click",doPrefix);
+$("prefixIn").addEventListener("input",doPrefix);
+document.querySelectorAll("[data-words]").forEach(function(b){
+  b.addEventListener("click",function(){
+    trie.clear();WORDSETS[b.dataset.words].forEach(function(w){trie.insert(w);});
+    renderTrie();doPrefix();
+  });
+});
+$("tabSA").addEventListener("click",function(){
+  $("tabSA").classList.add("on");$("tabTrie").classList.remove("on");
+  $("paneSA").classList.remove("hidden");$("paneTrie").classList.add("hidden");
+});
+$("tabTrie").addEventListener("click",function(){
+  $("tabTrie").classList.add("on");$("tabSA").classList.remove("on");
+  $("paneTrie").classList.remove("hidden");$("paneSA").classList.add("hidden");
+});
+
+/* 初始化 */
+build(); doSearch();
+WORDSETS.en.forEach(function(w){trie.insert(w);});
+renderTrie(); doPrefix();
+
+window.__app={
+  buildSuffixArray:buildSuffixArray,
+  searchSubstring:searchSubstring,
+  compareSuffixPattern:compareSuffixPattern,
+  longestRepeated:longestRepeated,
+  createTrie:createTrie,
+  getTrie:function(){return trie;},
+  getState:function(){return {text:curText,sa:curSA,search:curSearch};},
+  PRESETS:PRESETS,WORDSETS:WORDSETS
+};
+</script>
+</body>
+</html>
